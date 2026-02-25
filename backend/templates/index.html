@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegis Dynamic AI | Market Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0f172a; color: white; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #60a5fa, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn-google { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-google:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -10px rgba(96, 165, 250, 0.5); }
+        .view-section { display: none; }
+        .view-active { display: block; animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="fixed bottom-5 right-5 glass px-6 py-4 rounded-2xl z-50 border-l-4 border-blue-500 hidden">
+        <div class="flex items-center gap-3">
+            <span id="toast-icon">🤖</span>
+            <span id="toast-msg" class="text-sm font-medium">AI Engine Online</span>
+        </div>
+    </div>
+
+    <section id="auth-view" class="view-section view-active min-h-screen flex items-center justify-center p-6">
+        <div class="max-w-md w-full glass p-8 rounded-[2rem]">
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-800 mb-2 gradient-text">Aegis AI</h1>
+                <p class="text-slate-400">Next-Gen Dynamic Pricing Engine</p>
+            </div>
+
+            <div id="login-form">
+                <input type="email" id="email" placeholder="Email Address" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <input type="password" id="password" placeholder="Password" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <button onclick="handleAuth('login')" class="w-full btn-google bg-blue-600 py-3 rounded-xl font-bold mb-4">Sign In</button>
+                <p class="text-center text-sm text-slate-500">Don't have an account? <a href="#" onclick="toggleAuthMode()" class="text-blue-400">Create one</a></p>
+            </div>
+
+            <div id="signup-form" class="hidden">
+                <input type="text" id="reg-name" placeholder="Full Name" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <input type="email" id="reg-email" placeholder="Email Address" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <input type="password" id="reg-pass" placeholder="Password" class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3 mb-6 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                <button onclick="handleAuth('signup')" class="w-full btn-google bg-purple-600 py-3 rounded-xl font-bold mb-4">Create Account</button>
+                <p class="text-center text-sm text-slate-500">Already a member? <a href="#" onclick="toggleAuthMode()" class="text-purple-400">Login</a></p>
+            </div>
+        </div>
+    </section>
+
+    <section id="dashboard-view" class="view-section">
+        <nav class="glass sticky top-0 z-40 px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <span class="text-2xl font-bold gradient-text">AEGIS</span>
+                <div class="hidden md:flex gap-6 text-sm text-slate-400 ml-8">
+                    <a href="#" class="hover:text-white transition">Marketplace</a>
+                    <a href="#" class="hover:text-white transition">Insights</a>
+                    <a href="#" onclick="showView('seller-view')" class="text-blue-400 font-bold">Seller Portal</a>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="bg-slate-800 px-4 py-2 rounded-full text-sm">
+                    🛒 Cart: <span id="cart-count" class="font-bold text-blue-400">0</span>
+                </div>
+                <button onclick="logout()" class="text-sm text-red-400 font-bold">Logout</button>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto p-8">
+            <header class="mb-12">
+                <h2 class="text-3xl font-bold mb-2">Live Marketplace</h2>
+                <p class="text-slate-400">Prices update every 5 seconds based on AI demand analysis.</p>
+            </header>
+
+            <div id="global-alerts" class="mb-8 space-y-2"></div>
+
+            <div id="product-grid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                </div>
+
+            <div class="mt-12 glass p-8 rounded-[2rem]">
+                <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-green-500 rounded-full"></span> Market Volatility Index
+                </h3>
+                <canvas id="marketChart" height="100"></canvas>
+            </div>
+        </main>
+    </section>
+
+    <section id="seller-view" class="view-section min-h-screen bg-slate-950 p-8">
+        <div class="max-w-5xl mx-auto">
+            <div class="flex justify-between items-center mb-8">
+                <button onclick="showView('dashboard-view')" class="text-slate-400">← Back to Store</button>
+                <h2 class="text-2xl font-bold">Seller Control Center</h2>
+                <div class="flex gap-2">
+                    <button onclick="toggleGlobal('rain')" id="rain-btn" class="px-4 py-2 rounded-lg glass text-xs font-bold">RAIN MODE</button>
+                    <button onclick="toggleGlobal('flash')" id="flash-btn" class="px-4 py-2 rounded-lg glass text-xs font-bold">FLASH SALE</button>
+                </div>
+            </div>
+
+            <div class="glass p-8 rounded-3xl mb-8">
+                <h4 class="font-bold mb-4 text-blue-400">Add New Inventory</h4>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <input type="text" id="new-name" placeholder="Item Name" class="bg-slate-900 border border-slate-700 p-2 rounded-lg">
+                    <select id="new-cat" class="bg-slate-900 border border-slate-700 p-2 rounded-lg">
+                        <option value="electronics">Electronics</option>
+                        <option value="transport">Transport</option>
+                        <option value="dress">Clothing</option>
+                    </select>
+                    <input type="number" id="new-price" placeholder="Base Price" class="bg-slate-900 border border-slate-700 p-2 rounded-lg">
+                    <input type="number" id="new-stock" placeholder="Stock" class="bg-slate-900 border border-slate-700 p-2 rounded-lg">
+                    <button onclick="addNewItem()" class="bg-blue-600 font-bold rounded-lg">Update DB</button>
+                </div>
+            </div>
+            
+            <div class="glass overflow-hidden rounded-3xl">
+                <table class="w-full text-left">
+                    <thead class="bg-white/5">
+                        <tr>
+                            <th class="p-4">Asset</th>
+                            <th class="p-4">Category</th>
+                            <th class="p-4">Base</th>
+                            <th class="p-4">Stock</th>
+                            <th class="p-4">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="seller-table"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- DATA STATE ---
+        let products = [
+            { id: 1, name: "Neural Phone X", category: "electronics", base_price: 80000, stock: 12, demand: 65, img: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400" },
+            { id: 2, name: "City Cab Premium", category: "transport", base_price: 500, stock: 5, demand: 90, img: "https://images.unsplash.com/photo-1556122071-e404be747492?w=400" }
+        ];
+
+        let state = {
+            is_raining: false,
+            flash_sale: false,
+            festival: "None",
+            cart: []
+        };
+
+        // --- AUTH LOGIC (LOCAL STORAGE) ---
+        function handleAuth(type) {
+            const email = type === 'login' ? document.getElementById('email').value : document.getElementById('reg-email').value;
+            if(!email) return alert("Please enter email");
+            
+            localStorage.setItem('aegis_user', JSON.stringify({ email, role: 'buyer' }));
+            showToast("Authenticated Successfully", "✅");
+            showView('dashboard-view');
+            renderProducts();
+        }
+
+        function logout() {
+            localStorage.removeItem('aegis_user');
+            showView('auth-view');
+        }
+
+        function toggleAuthMode() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('signup-form').classList.toggle('hidden');
+        }
+
+        // --- CORE AI PRICING LOGIC ---
+        function calculateSmartPrice(p) {
+            let multiplier = 1.0;
+            if (state.is_raining && p.category === 'transport') multiplier = 1.6;
+            if (state.flash_sale) multiplier *= 0.85;
+            
+            const demandAdjustment = (p.demand * 0.4) - (p.stock * 0.2);
+            return Math.round((p.base_price * multiplier) * (1 + (demandAdjustment / 100)));
+        }
+
+        // --- UI RENDERING ---
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            const table = document.getElementById('seller-table');
+            const alerts = document.getElementById('global-alerts');
+            
+            grid.innerHTML = '';
+            table.innerHTML = '';
+            alerts.innerHTML = '';
+
+            if(state.is_raining) alerts.innerHTML += `<div class="bg-blue-600/20 border border-blue-500 text-blue-400 p-4 rounded-xl text-sm font-bold">🌧️ RAIN ALERT: Transport surges active</div>`;
+            if(state.flash_sale) alerts.innerHTML += `<div class="bg-red-600/20 border border-red-500 text-red-400 p-4 rounded-xl text-sm font-bold">⚡ FLASH SALE: 15% discount applied</div>`;
+
+            products.forEach(p => {
+                const smartPrice = calculateSmartPrice(p);
+                
+                // Buyer Grid
+                grid.innerHTML += `
+                    <div class="glass p-4 rounded-[1.5rem] btn-google relative overflow-hidden group">
+                        <img src="${p.img}" class="w-full h-40 object-cover rounded-xl mb-4 grayscale group-hover:grayscale-0 transition duration-500">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="text-xs font-bold text-blue-400 uppercase tracking-widest">${p.category}</span>
+                            <span class="text-xs text-slate-500">📦 ${p.stock} Left</span>
+                        </div>
+                        <h4 class="font-bold mb-4">${p.name}</h4>
+                        <div class="flex justify-between items-end">
+                            <div>
+                                <p class="text-[0.6rem] text-slate-500 line-through">₹${p.base_price}</p>
+                                <p class="text-xl font-800 text-green-400">₹${smartPrice}</p>
+                            </div>
+                            <button onclick="addToCart('${p.name}', ${smartPrice})" class="bg-white text-black text-xs font-bold px-4 py-2 rounded-lg">Buy Now</button>
+                        </div>
+                    </div>
+                `;
+
+                // Seller Table
+                table.innerHTML += `
+                    <tr class="border-b border-white/5">
+                        <td class="p-4 font-bold">${p.name}</td>
+                        <td class="p-4"><span class="bg-slate-800 px-2 py-1 rounded text-xs">${p.category}</span></td>
+                        <td class="p-4">₹${p.base_price}</td>
+                        <td class="p-4">${p.stock}</td>
+                        <td class="p-4"><button onclick="removeProduct(${p.id})" class="text-red-500">Delete</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- UTILS ---
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('view-active'));
+            document.getElementById(viewId).classList.add('view-active');
+        }
+
+        function showToast(msg, icon) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            document.getElementById('toast-icon').innerText = icon || '🤖';
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function addToCart(name, price) {
+            state.cart.push({name, price});
+            document.getElementById('cart-count').innerText = state.cart.length;
+            showToast(`${name} added to cart`, "🛒");
+        }
+
+        function toggleGlobal(type) {
+            if(type === 'rain') {
+                state.is_raining = !state.is_raining;
+                document.getElementById('rain-btn').classList.toggle('bg-blue-600');
+            } else {
+                state.flash_sale = !state.flash_sale;
+                document.getElementById('flash-btn').classList.toggle('bg-red-600');
+            }
+            renderProducts();
+        }
+
+        // Initialize Market Chart
+        const ctx = document.getElementById('marketChart').getContext('2d');
+        let marketChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['10:00', '10:05', '10:10', '10:15', '10:20'],
+                datasets: [{ label: 'Market Index', data: [40, 45, 42, 50, 48], borderColor: '#60a5fa', tension: 0.4 }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false } } } }
+        });
+
+        // Live Simulation
+        setInterval(() => {
+            products.forEach(p => {
+                p.demand = Math.max(10, Math.min(100, p.demand + (Math.random() * 10 - 5)));
+            });
+            if(document.getElementById('dashboard-view').classList.contains('view-active')) renderProducts();
+        }, 5000);
+
+        // Check login on load
+        window.onload = () => {
+            if(localStorage.getItem('aegis_user')) {
+                showView('dashboard-view');
+                renderProducts();
+            }
+        };
+    </script>
+</body>
+</html>
